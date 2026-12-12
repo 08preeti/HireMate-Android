@@ -1,60 +1,56 @@
-# HireMate 📱
+# Welcome to your Expo app 👋
 
-**HireMate** is an Android application project focused on making job discovery and hiring more accessible and convenient.
+This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
-This repository is the Android application workspace for HireMate. Development and implementation details will be added as the project evolves.
+## Get started
 
-## 🚀 Project Status
+1. Install dependencies
 
-🛠️ Android application setup and development in progress.
+   ```bash
+   npm install
+   ```
 
-## 🎯 Project Overview
+2. Start the app
 
-HireMate aims to simplify the connection between job seekers and employers through a mobile application.
+   ```bash
+   npx expo start
+   ```
 
-## 🛠️ Technology Stack
+In the output, you'll find options to open the app in a
 
-- **Platform:** Android
-- **Development Environment:** Android Studio
-- **Language:** To be updated
-- **Architecture:** To be updated
+- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
+- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
+- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
+- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
 
-## 📂 Project Structure
+You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
-```text
-HireMate-Android/
-├── README.md
-└── Android source code (coming soon)
+## Get a fresh project
+
+When you're ready, run:
+
+```bash
+npm run reset-project
 ```
 
-## ⚙️ Getting Started
+This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
 
-Once the Android source code is available:
+### Other setup steps
 
-1. Clone this repository.
-2. Open the project in Android Studio.
-3. Sync the Gradle dependencies.
-4. Run the application using an Android emulator or physical device.
+- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
+- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
+- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
 
-## 🗺️ Development Roadmap
+## Learn more
 
-- [ ] Initialize Android application
-- [ ] Set up project architecture
-- [ ] Implement application UI
-- [ ] Integrate HireMate backend APIs
-- [ ] Implement authentication
-- [ ] Develop job seeker functionality
-- [ ] Develop employer functionality
-- [ ] Testing and optimization
+To learn more about developing your project with Expo, look at the following resources:
 
-## 🤝 Contributing
+- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
+- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
 
-Contributions, suggestions, and improvements are welcome.
+## Join the community
 
-## 📄 License
+Join our community of developers creating universal apps.
 
-License information will be added later.
-
----
-
-**HireMate** | Connecting Job Seekers with Opportunities.
+- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
+- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
