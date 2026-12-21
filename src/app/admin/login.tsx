@@ -246,6 +246,15 @@ export default function AdminLoginScreen() {
               />
 
               {renderButton('Continue', handleLogin, loading)}
+
+              <TouchableOpacity
+                style={{ marginTop: 14, alignItems: 'center' }}
+                onPress={() => router.push('/admin/recover' as never)}
+              >
+                <Text style={{ color: Colors.light.primary, fontSize: 13, fontWeight: '600' }}>
+                  Super Admin password recovery
+                </Text>
+              </TouchableOpacity>
             </>
           )}
 

@@ -8,7 +8,10 @@ import React, {
   type ReactNode,
 } from 'react';
 
-import api from '../services/api';
+import api, {
+  setSuspendedHandler,
+  setUnauthorizedHandler,
+} from '../services/api';
 import {
   getAuthToken,
   saveAuthToken,
@@ -16,15 +19,12 @@ import {
 } from '../services/tokenStorage';
 
 import type {
-  Worker,
   Employer,
-} from '../services/auth';
+  UserRole,
+  Worker,
+} from '../types';
 
-// --------------------------------------------------
-// Types
-// --------------------------------------------------
-
-export type UserRole = 'worker' | 'employer';
+export type { UserRole };
 
 export interface WorkerSession {
   role: 'worker';
@@ -54,6 +54,8 @@ interface AuthContextValue {
   status: AuthStatus;
   loading: boolean;
   authenticated: boolean;
+  suspended: boolean;
+  suspendedMessage: string;
 
   session: AuthSession | null;
   role: UserRole | null;
@@ -66,15 +68,13 @@ interface AuthContextValue {
   login: (session: AuthSession) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
+  setWorker: (worker: Worker) => void;
+  setEmployer: (employer: Employer) => void;
 }
 
 const AuthContext = createContext<
   AuthContextValue | undefined
 >(undefined);
-
-// --------------------------------------------------
-// Authentication Provider
-// --------------------------------------------------
 
 export function AuthProvider({
   children,
@@ -83,12 +83,9 @@ export function AuthProvider({
 }) {
   const [session, setSession] =
     useState<AuthSession | null>(null);
-
   const [loading, setLoading] = useState(true);
-
-  // ------------------------------------------------
-  // Restore and verify saved session
-  // ------------------------------------------------
+  const [suspended, setSuspended] = useState(false);
+  const [suspendedMessage, setSuspendedMessage] = useState('');
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -98,6 +95,8 @@ export function AuthProvider({
 
       if (!token) {
         setSession(null);
+        setSuspended(false);
+        setSuspendedMessage('');
         return;
       }
 
@@ -117,6 +116,12 @@ export function AuthProvider({
         throw new Error('Invalid account information.');
       }
 
+      const isUserSuspended = response.user.status === 'suspended';
+      setSuspended(isUserSuspended);
+      if (!isUserSuspended) {
+        setSuspendedMessage('');
+      }
+
       if (response.role === 'worker') {
         setSession({
           role: 'worker',
@@ -132,17 +137,13 @@ export function AuthProvider({
       }
     } catch (error) {
       console.error('Session restoration failed:', error);
-
       await removeAuthToken();
       setSession(null);
+      setSuspended(false);
     } finally {
       setLoading(false);
     }
   }, []);
-
-  // ------------------------------------------------
-  // Login
-  // ------------------------------------------------
 
   const login = useCallback(
     async (nextSession: AuthSession) => {
@@ -152,32 +153,54 @@ export function AuthProvider({
 
       await saveAuthToken(nextSession.token);
       setSession(nextSession);
+      setSuspended(nextSession.user?.status === 'suspended');
+      setSuspendedMessage('');
       setLoading(false);
     },
     [],
   );
 
-  // ------------------------------------------------
-  // Logout
-  // ------------------------------------------------
-
   const logout = useCallback(async () => {
     await removeAuthToken();
     setSession(null);
+    setSuspended(false);
+    setSuspendedMessage('');
     setLoading(false);
   }, []);
 
-  // ------------------------------------------------
-  // Initial session restoration
-  // ------------------------------------------------
+  const setWorker = useCallback((worker: Worker) => {
+    setSession((prev) =>
+      prev && prev.role === 'worker'
+        ? { ...prev, user: worker }
+        : prev,
+    );
+  }, []);
+
+  const setEmployer = useCallback((employer: Employer) => {
+    setSession((prev) =>
+      prev && prev.role === 'employer'
+        ? { ...prev, user: employer }
+        : prev,
+    );
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      void logout();
+    });
+    setSuspendedHandler((message) => {
+      setSuspended(true);
+      setSuspendedMessage(message);
+    });
+    return () => {
+      setUnauthorizedHandler(null);
+      setSuspendedHandler(null);
+    };
+  }, [logout]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
-
-  // ------------------------------------------------
-  // Context value
-  // ------------------------------------------------
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -189,6 +212,8 @@ export function AuthProvider({
 
       loading,
       authenticated: Boolean(session),
+      suspended,
+      suspendedMessage,
 
       session,
       role: session?.role ?? null,
@@ -208,8 +233,20 @@ export function AuthProvider({
       login,
       logout,
       refresh,
+      setWorker,
+      setEmployer,
     }),
-    [session, loading, login, logout, refresh],
+    [
+      session,
+      loading,
+      suspended,
+      suspendedMessage,
+      login,
+      logout,
+      refresh,
+      setWorker,
+      setEmployer,
+    ],
   );
 
   return (
@@ -218,10 +255,6 @@ export function AuthProvider({
     </AuthContext.Provider>
   );
 }
-
-// --------------------------------------------------
-// useAuth Hook
-// --------------------------------------------------
 
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);

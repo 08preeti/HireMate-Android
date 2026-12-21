@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 import { Colors, Radius } from '../../constants/theme';
+import { confirmAction } from '../../utils/confirm';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 
@@ -120,20 +121,15 @@ export default function EmployerDashboard() {
   }, [loadDashboard]);
 
   const handleLogout = () => {
-    Alert.alert(
+    confirmAction(
       'Log out',
-      'Are you sure you want to log out?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Log out',
-          style: 'destructive',
-          onPress: async () => {
-            await logout();
-            router.replace('/');
-          },
-        },
-      ],
+      'Are you sure you want to log out of HireMate?',
+      async () => {
+        await logout();
+        if (router.canDismiss()) router.dismissAll();
+        router.replace('/');
+      },
+      'Log out',
     );
   };
 
@@ -313,6 +309,30 @@ export default function EmployerDashboard() {
             </View>
           ))
         )}
+
+        <Text style={styles.sectionTitle}>Employer Tools</Text>
+        <View style={styles.statsGrid}>
+          <Pressable style={styles.statCard} onPress={() => router.push('/employer/work' as never)}>
+            <Text style={[styles.statLabel, { color: Colors.light.primary, fontWeight: '700', fontSize: 14 }]}>Work & Tracking</Text>
+            <Text style={styles.statLabel}>Active, completed & GPS</Text>
+          </Pressable>
+          <Pressable style={styles.statCard} onPress={() => router.push('/employer/workers')}>
+            <Text style={[styles.statLabel, { color: Colors.light.primary, fontWeight: '700', fontSize: 14 }]}>Browse Workers</Text>
+            <Text style={styles.statLabel}>Find verified workers</Text>
+          </Pressable>
+          <Pressable style={styles.statCard} onPress={() => router.push('/employer/verification' as never)}>
+            <Text style={[styles.statLabel, { color: Colors.light.primary, fontWeight: '700', fontSize: 14 }]}>Verification</Text>
+            <Text style={styles.statLabel}>Upload business docs</Text>
+          </Pressable>
+          <Pressable style={styles.statCard} onPress={() => router.push('/employer/notifications' as never)}>
+            <Text style={[styles.statLabel, { color: Colors.light.primary, fontWeight: '700', fontSize: 14 }]}>Notifications</Text>
+            <Text style={styles.statLabel}>Alerts & updates</Text>
+          </Pressable>
+          <Pressable style={styles.statCard} onPress={() => router.push('/employer/reports' as never)}>
+            <Text style={[styles.statLabel, { color: Colors.light.primary, fontWeight: '700', fontSize: 14 }]}>Reports & Safety</Text>
+            <Text style={styles.statLabel}>File or track reports</Text>
+          </Pressable>
+        </View>
 
         <Pressable
           style={styles.refreshButton}

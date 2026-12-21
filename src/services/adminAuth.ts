@@ -1592,6 +1592,68 @@ const adminAuth = {
   
     return parse<{ data: WorkRecord }>(response);
   },
+
+  async recover(payload: {
+    email: string;
+    token: string;
+    newPassword: string;
+  }) {
+    return request<{ success: boolean; message: string }>(
+      'POST',
+      '/auth/recover',
+      payload,
+    );
+  },
+
+  async listSessions() {
+    return request<{
+      sessions: {
+        id: string;
+        current: boolean;
+        ip: string;
+        userAgent: string;
+        createdAt: string;
+        lastSeenAt: string;
+        expiresAt: string;
+      }[];
+    }>('GET', '/auth/sessions');
+  },
+
+  async listActivity() {
+    return request<{
+      activity: {
+        id: string;
+        event: string;
+        ip: string;
+        userAgent: string;
+        createdAt: string;
+      }[];
+    }>('GET', '/auth/activity');
+  },
+
+  async revokeOtherSessions() {
+    return request<{ success: boolean; revokedCount: number }>(
+      'POST',
+      '/auth/sessions/revoke-others',
+      {},
+    );
+  },
+
+  async revokeSession(id: string) {
+    return request<{ success: boolean }>(
+      'POST',
+      `/auth/sessions/${encodeURIComponent(id)}/revoke`,
+      {},
+    );
+  },
+
+  async regenerateRecoveryCodes(code: string) {
+    return request<{ recoveryCodes: string[] }>(
+      'POST',
+      '/auth/mfa/recovery-codes/regenerate',
+      { code },
+    );
+  },
 };
 
 export { adminAuth };

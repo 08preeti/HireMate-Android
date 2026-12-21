@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { adminAuth } from '../../services/adminAuth';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { Colors } from '../../constants/theme';
+import { confirmAction } from '../../utils/confirm';
 
 type DashboardData = {
   stats: {
@@ -141,9 +142,17 @@ export default function AdminDashboardScreen() {
     loadDashboard();
   }, [status, loadDashboard]);
 
-  const handleLogout = async () => {
-    await signOut();
-    router.replace('/');
+  const handleLogout = () => {
+    confirmAction(
+      'Sign out',
+      'Are you sure you want to sign out of HireMate Admin?',
+      async () => {
+        await signOut();
+        if (router.canDismiss()) router.dismissAll();
+        router.replace('/');
+      },
+      'Sign out',
+    );
   };
 
   if (loading && !data) {
