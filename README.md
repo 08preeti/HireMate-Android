@@ -86,7 +86,7 @@ HireMate-Android/
 ## Application Roles
 
 - Worker – Discover jobs and manage applications.
-- Employer – Post jobs and manage applicants.
+- Employer – Post jobs and manage applicants
 - Admin – Manage and monitor the platform.
 
 ## Project Status

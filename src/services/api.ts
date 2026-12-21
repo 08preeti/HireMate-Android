@@ -1,4 +1,3 @@
-
 import {
   API_BASE_URL,
   API_PREFIX,
@@ -36,20 +35,27 @@ interface RequestOptions {
   token?: string;
   timeoutMs?: number;
   headers?: Record<string, string>;
+  signal?: AbortSignal;
 }
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-function buildUrl(path: string): string {
-  const cleanPath = path.startsWith('/')
-    ? path
-    : `/${path}`;
+let unauthorizedHandler: (() => void) | null = null;
+let suspendedHandler: ((message: string) => void) | null = null;
 
-  // Prevent /api/api/... if the caller already included /api.
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
+export function setSuspendedHandler(handler: ((message: string) => void) | null): void {
+  suspendedHandler = handler;
+}
+
+export function buildApiUrl(path: string): string {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
   const apiPath = cleanPath.startsWith('/api/')
     ? cleanPath.slice(4)
     : cleanPath;
-
   return `${API_BASE_URL}${API_PREFIX}${apiPath}`;
 }
 
@@ -59,6 +65,16 @@ async function request<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const controller = new AbortController();
+  const externalSignal = options.signal;
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
 
   const timeout = setTimeout(() => {
     controller.abort();
@@ -80,7 +96,7 @@ async function request<T>(
   let response: Response;
 
   try {
-    response = await fetch(buildUrl(path), {
+    response = await fetch(buildApiUrl(path), {
       method,
       headers,
       body:
@@ -91,11 +107,11 @@ async function request<T>(
     });
   } catch (error: unknown) {
     clearTimeout(timeout);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
 
-    if (
-      error instanceof Error &&
-      error.name === 'AbortError'
-    ) {
+    if (error instanceof Error && error.name === 'AbortError') {
       throw new ApiError(
         'The request timed out. Please try again.',
         0,
@@ -111,12 +127,14 @@ async function request<T>(
   }
 
   clearTimeout(timeout);
+  if (externalSignal) {
+    externalSignal.removeEventListener('abort', onExternalAbort);
+  }
 
   let data: unknown = null;
 
   try {
     const responseText = await response.text();
-
     if (responseText) {
       try {
         data = JSON.parse(responseText);
@@ -143,6 +161,17 @@ async function request<T>(
       payload?.error ||
       `Request failed with status ${response.status}.`;
 
+    if (response.status === 401 && options.token) {
+      unauthorizedHandler?.();
+    }
+
+    if (
+      response.status === 403 &&
+      payload?.code === 'ACCOUNT_SUSPENDED'
+    ) {
+      suspendedHandler?.(message);
+    }
+
     throw new ApiError(
       message,
       response.status,
@@ -155,36 +184,39 @@ async function request<T>(
 }
 
 export const api = {
-  get<T>(path: string, token?: string): Promise<T> {
-    return request<T>('GET', path, { token });
+  get<T>(path: string, token?: string, options?: Omit<RequestOptions, 'body' | 'token'>): Promise<T> {
+    return request<T>('GET', path, { ...options, token });
   },
 
   post<T>(
     path: string,
     body?: unknown,
     token?: string,
+    options?: Omit<RequestOptions, 'body' | 'token'>,
   ): Promise<T> {
-    return request<T>('POST', path, { body, token });
+    return request<T>('POST', path, { ...options, body, token });
   },
 
   put<T>(
     path: string,
     body?: unknown,
     token?: string,
+    options?: Omit<RequestOptions, 'body' | 'token'>,
   ): Promise<T> {
-    return request<T>('PUT', path, { body, token });
+    return request<T>('PUT', path, { ...options, body, token });
   },
 
   patch<T>(
     path: string,
     body?: unknown,
     token?: string,
+    options?: Omit<RequestOptions, 'body' | 'token'>,
   ): Promise<T> {
-    return request<T>('PATCH', path, { body, token });
+    return request<T>('PATCH', path, { ...options, body, token });
   },
 
-  delete<T>(path: string, token?: string): Promise<T> {
-    return request<T>('DELETE', path, { token });
+  delete<T>(path: string, token?: string, options?: Omit<RequestOptions, 'body' | 'token'>): Promise<T> {
+    return request<T>('DELETE', path, { ...options, token });
   },
 };
 

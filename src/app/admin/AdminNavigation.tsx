@@ -112,6 +112,11 @@ const SECTIONS: {
         route: '/admin/account',
         permission: 'account.view',
       },
+      {
+        label: 'Security & sessions',
+        route: '/admin/security' as Href,
+        permission: 'account.view',
+      },
     ],
   },
 ];

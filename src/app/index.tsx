@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,20 +7,61 @@ import {
   Pressable,
   SafeAreaView,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Colors } from '../constants/theme';
+import { useAuth } from '../context/AuthContext';
+import { useAdminAuth } from '../context/AdminAuthContext';
+import { usePlatformSettings } from '../context/PlatformSettingsContext';
 
 export default function WelcomeScreen() {
   const router = useRouter();
-  const colors = Colors.light;
+  const { status, role, suspended } = useAuth();
+  const { admin } = useAdminAuth();
+  const { maintenance } = usePlatformSettings();
+
+  useEffect(() => {
+    if (status === 'loading') return;
+    if (admin) {
+      router.replace('/admin/dashboard');
+      return;
+    }
+    if (status === 'authenticated') {
+      if (suspended) {
+        router.replace('/account-suspended' as never);
+        return;
+      }
+      if (role === 'worker') {
+        router.replace('/worker/dashboard');
+      } else if (role === 'employer') {
+        router.replace('/employer/dashboard');
+      }
+    }
+  }, [status, role, suspended, admin, router]);
+
+  if (status === 'loading') {
+    return (
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={Colors.light.primary} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" />
 
       <View style={styles.content}>
+        {maintenance.enabled ? (
+          <View style={styles.maintenanceBanner}>
+            <Text style={styles.maintenanceTitle}>Platform Maintenance</Text>
+            <Text style={styles.maintenanceText}>
+              {maintenance.message || 'HireMate is currently undergoing scheduled maintenance.'}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.brand}>
           <Text style={styles.brandText}>
             Hire<Text style={styles.brandAccent}>Mate</Text>
@@ -94,6 +135,15 @@ export default function WelcomeScreen() {
         </View>
 
         <View style={styles.footer}>
+          <View style={{ flexDirection: 'row', gap: 18, marginBottom: 6 }}>
+            <Pressable onPress={() => router.push('/jobs' as never)}>
+              <Text style={styles.adminLink}>Browse Jobs</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push('/onboarding' as never)}>
+              <Text style={styles.adminLink}>How It Works</Text>
+            </Pressable>
+          </View>
+
           <Text style={styles.footerText}>
             Looking for administrator access?
           </Text>
@@ -216,5 +266,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: Colors.light.primary,
+  },
+  maintenanceBanner: {
+    backgroundColor: Colors.light.warningLight,
+    borderWidth: 1,
+    borderColor: Colors.light.warning,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 8,
+  },
+  maintenanceTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.light.text,
+  },
+  maintenanceText: {
+    fontSize: 12,
+    color: Colors.light.textSecondary,
+    marginTop: 2,
   },
 });

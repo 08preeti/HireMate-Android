@@ -1,31 +1,9 @@
 
 import api from './api';
 import { saveAuthToken, removeAuthToken } from './tokenStorage';
+import type { Worker, Employer } from '../types';
 
-// --------------------------------------------------
-// Types
-// --------------------------------------------------
-
-export interface Worker {
-  _id: string;
-  name?: string;
-  phone: string;
-  skills?: string;
-  location?: string;
-  gender?: string;
-  verified?: boolean;
-  verificationStatus?: string;
-}
-
-export interface Employer {
-  _id: string;
-  companyName: string;
-  email: string;
-  status?: string;
-  photo?: string;
-  verified?: boolean;
-  verificationStatus?: string;
-}
+export type { Worker, Employer };
 
 export interface WorkerAuthResponse {
   success: boolean;
